@@ -38,5 +38,38 @@ EOT
       update = optional(string)
     }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.update_resources : (
+        v.api_version == null || (contains(["v1.0", "beta"], v.api_version))
+      )
+    ])
+    error_message = "must be one of: \"v1.0\", \"beta\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.update_resources : (
+        v.update_method == null || (contains(["PATCH", "PUT"], v.update_method))
+      )
+    ])
+    error_message = "must be one of: \"PATCH\", \"PUT\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.update_resources : (
+        v.retry == null || (length(distinct(v.retry.error_message_regex)) == length(v.retry.error_message_regex))
+      )
+    ])
+    error_message = "must not contain duplicate values"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.update_resources : (
+        v.retry == null || (length(v.retry.error_message_regex) >= 1)
+      )
+    ])
+    error_message = "must have at least 1 elements"
+  }
+  # Note: 1 additional provider-side validator is enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
